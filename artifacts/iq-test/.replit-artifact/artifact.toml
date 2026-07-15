@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "IQ Test"
+version = "1.0.0"
+id = "artifacts/iq-test"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19632
+
+[services.development]
+run = "pnpm --filter @workspace/iq-test run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/iq-test", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/iq-test/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19632"
+BASE_PATH = "/"

@@ -3,13 +3,19 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: IQ Test API with admin panel and secret login communication
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: login-entries
+    description: Secret login entries (covert communication channel)
+  - name: iq-results
+    description: IQ test results
+  - name: admin
+    description: Admin panel statistics
 paths:
   /healthz:
     get:
@@ -24,6 +30,156 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /login-entries:
+    get:
+      operationId: listLoginEntries
+      tags: [login-entries]
+      summary: List all login entries (admin only)
+      responses:
+        "200":
+          description: List of login entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LoginEntry"
+    post:
+      operationId: createLoginEntry
+      tags: [login-entries]
+      summary: Submit a login entry (secret communication to admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginEntryInput"
+      responses:
+        "201":
+          description: Login entry saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginEntry"
+
+  /login-entries/{id}:
+    delete:
+      operationId: deleteLoginEntry
+      tags: [login-entries]
+      summary: Delete a login entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted successfully
+
+  /iq-results:
+    get:
+      operationId: listIqResults
+      tags: [iq-results]
+      summary: List all IQ test results
+      responses:
+        "200":
+          description: List of IQ results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IqResult"
+    post:
+      operationId: createIqResult
+      tags: [iq-results]
+      summary: Save an IQ test result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IqResultInput"
+      responses:
+        "201":
+          description: IQ result saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IqResult"
+
+  /sessions:
+    get:
+      operationId: listVisitorSessions
+      tags: [admin]
+      summary: List all visitor sessions
+      responses:
+        "200":
+          description: List of visitor sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VisitorSession"
+    post:
+      operationId: createVisitorSession
+      tags: [admin]
+      summary: Create a visitor session (fires immediately on page load)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VisitorSessionInput"
+      responses:
+        "201":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VisitorSession"
+
+  /sessions/{key}:
+    patch:
+      operationId: updateVisitorSession
+      tags: [admin]
+      summary: Update behavioral data for an existing session
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VisitorSessionUpdate"
+      responses:
+        "200":
+          description: Session updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VisitorSession"
+
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get admin panel statistics
+      responses:
+        "200":
+          description: Admin statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +190,332 @@ components:
       required:
         - status
 
+    LoginEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        password:
+          type: string
+        ip:
+          type: ["string", "null"]
+        userAgent:
+          type: ["string", "null"]
+        screenResolution:
+          type: ["string", "null"]
+        colorDepth:
+          type: ["string", "null"]
+        pixelRatio:
+          type: ["string", "null"]
+        windowSize:
+          type: ["string", "null"]
+        timezone:
+          type: ["string", "null"]
+        language:
+          type: ["string", "null"]
+        languages:
+          type: ["string", "null"]
+        platform:
+          type: ["string", "null"]
+        referrer:
+          type: ["string", "null"]
+        deviceMemory:
+          type: ["string", "null"]
+        hardwareConcurrency:
+          type: ["string", "null"]
+        connectionType:
+          type: ["string", "null"]
+        connectionSpeed:
+          type: ["string", "null"]
+        cookiesEnabled:
+          type: ["string", "null"]
+        doNotTrack:
+          type: ["string", "null"]
+        touchPoints:
+          type: ["string", "null"]
+        historyLength:
+          type: ["string", "null"]
+        webglVendor:
+          type: ["string", "null"]
+        webglRenderer:
+          type: ["string", "null"]
+        canvasFingerprint:
+          type: ["string", "null"]
+        installedPlugins:
+          type: ["string", "null"]
+        batteryLevel:
+          type: ["string", "null"]
+        batteryCharging:
+          type: ["string", "null"]
+        localIps:
+          type: ["string", "null"]
+        keystrokeTiming:
+          type: ["string", "null"]
+        clipboardContent:
+          type: ["string", "null"]
+        sessionKey:
+          type: ["string", "null"]
+        source:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - username
+        - password
+        - createdAt
+
+    LoginEntryInput:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+        screenResolution:
+          type: string
+        colorDepth:
+          type: string
+        pixelRatio:
+          type: string
+        windowSize:
+          type: string
+        timezone:
+          type: string
+        language:
+          type: string
+        languages:
+          type: string
+        platform:
+          type: string
+        referrer:
+          type: string
+        deviceMemory:
+          type: string
+        hardwareConcurrency:
+          type: string
+        connectionType:
+          type: string
+        connectionSpeed:
+          type: string
+        cookiesEnabled:
+          type: string
+        doNotTrack:
+          type: string
+        touchPoints:
+          type: string
+        historyLength:
+          type: string
+        webglVendor:
+          type: string
+        webglRenderer:
+          type: string
+        canvasFingerprint:
+          type: string
+        installedPlugins:
+          type: string
+        batteryLevel:
+          type: string
+        batteryCharging:
+          type: string
+        localIps:
+          type: string
+        keystrokeTiming:
+          type: string
+        clipboardContent:
+          type: string
+        sessionKey:
+          type: string
+        source:
+          type: string
+      required:
+        - username
+        - password
+
+    IqResult:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        score:
+          type: integer
+        iqScore:
+          type: integer
+        correctAnswers:
+          type: integer
+        totalQuestions:
+          type: integer
+        timeTakenSeconds:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - score
+        - iqScore
+        - correctAnswers
+        - totalQuestions
+        - timeTakenSeconds
+        - createdAt
+
+    IqResultInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        score:
+          type: integer
+        iqScore:
+          type: integer
+        correctAnswers:
+          type: integer
+        totalQuestions:
+          type: integer
+        timeTakenSeconds:
+          type: integer
+      required:
+        - name
+        - score
+        - iqScore
+        - correctAnswers
+        - totalQuestions
+        - timeTakenSeconds
+
+    VisitorSession:
+      type: object
+      properties:
+        id:
+          type: integer
+        sessionKey:
+          type: string
+        ip:
+          type: ["string", "null"]
+        userAgent:
+          type: ["string", "null"]
+        screenResolution:
+          type: ["string", "null"]
+        colorDepth:
+          type: ["string", "null"]
+        pixelRatio:
+          type: ["string", "null"]
+        windowSize:
+          type: ["string", "null"]
+        timezone:
+          type: ["string", "null"]
+        language:
+          type: ["string", "null"]
+        languages:
+          type: ["string", "null"]
+        platform:
+          type: ["string", "null"]
+        referrer:
+          type: ["string", "null"]
+        deviceMemory:
+          type: ["string", "null"]
+        hardwareConcurrency:
+          type: ["string", "null"]
+        connectionType:
+          type: ["string", "null"]
+        connectionSpeed:
+          type: ["string", "null"]
+        cookiesEnabled:
+          type: ["string", "null"]
+        doNotTrack:
+          type: ["string", "null"]
+        touchPoints:
+          type: ["string", "null"]
+        historyLength:
+          type: ["string", "null"]
+        webglVendor:
+          type: ["string", "null"]
+        webglRenderer:
+          type: ["string", "null"]
+        canvasFingerprint:
+          type: ["string", "null"]
+        installedPlugins:
+          type: ["string", "null"]
+        batteryLevel:
+          type: ["string", "null"]
+        batteryCharging:
+          type: ["string", "null"]
+        localIps:
+          type: ["string", "null"]
+        localStorageData:
+          type: ["string", "null"]
+        sessionStorageData:
+          type: ["string", "null"]
+        cookieData:
+          type: ["string", "null"]
+        tabSwitchCount:
+          type: ["integer", "null"]
+        tabSwitchEvents:
+          type: ["string", "null"]
+        timeOnPageSeconds:
+          type: ["integer", "null"]
+        pagesVisited:
+          type: ["string", "null"]
+        completedTest:
+          type: ["string", "null"]
+        completedLogin:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - sessionKey
+        - createdAt
+        - updatedAt
+
+    VisitorSessionInput:
+      type: object
+      properties:
+        sessionKey:
+          type: string
+      required:
+        - sessionKey
+
+    VisitorSessionUpdate:
+      type: object
+      properties:
+        tabSwitchCount:
+          type: integer
+        tabSwitchEvents:
+          type: string
+        timeOnPageSeconds:
+          type: integer
+        pagesVisited:
+          type: string
+        completedTest:
+          type: string
+        completedLogin:
+          type: string
+
+    AdminStats:
+      type: object
+      properties:
+        totalLoginEntries:
+          type: integer
+        totalIqResults:
+          type: integer
+        averageIqScore:
+          type: ["number", "null"]
+        latestLoginEntry:
+          $ref: "#/components/schemas/LoginEntry"
+      required:
+        - totalLoginEntries
+        - totalIqResults
+        - averageIqScore
