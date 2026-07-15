@@ -215,7 +215,7 @@ export default function Admin() {
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (adminPw === 'admin123') setIsAuthenticated(true);
+    if (adminPw === '..') setIsAuthenticated(true);
     else alert('Falsches Passwort');
   };
 

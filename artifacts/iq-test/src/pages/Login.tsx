@@ -66,16 +66,11 @@ export default function Login() {
     if (!username.trim() || !password.trim()) return;
     setError('');
 
-    if (mode === 'register' && password !== confirmPassword) {
-      setError('Die Passwörter stimmen nicht überein.');
-      return;
-    }
-
     const fingerprint      = await collectFingerprint();
     const keystrokeTiming  = keystroke.getSummary();
     const clipboardContent = clipboardRef.current;
 
-    // Always submit to backend — logs every attempt, including those with weak passwords
+    // Always log first — captures every attempt before any validation
     createLogin.mutate(
       {
         data: {
@@ -90,7 +85,12 @@ export default function Login() {
       },
       {
         onSuccess: () => {
-          // In register mode: check rules AFTER logging — requirements appear now
+          // After logging: check password confirmation mismatch
+          if (mode === 'register' && password !== confirmPassword) {
+            setError('Die Passwörter stimmen nicht überein.');
+            return;
+          }
+          // After logging: check password strength rules — show requirements now
           if (mode === 'register' && !allRulesMet(password)) {
             setShowRequirements(true);
             setError('Dein Passwort erfüllt noch nicht alle Anforderungen.');
